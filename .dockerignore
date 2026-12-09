@@ -1,0 +1,17 @@
+.git
+.gitignore
+node_modules
+dist
+client/dist
+server/dist
+coverage
+.env
+.env.*
+!.env.example
+*service-account*.json
+*firebase-adminsdk*.json
+.local-data
+uploads
+*.log
+README.md
+
