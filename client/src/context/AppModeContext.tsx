@@ -12,6 +12,7 @@ import {
   type Auth
 } from 'firebase/auth';
 import type { RuntimeConfigResponse } from '../types/api';
+import { API_BASE_URL } from '../services/apiClient';
 
 export type AppMode = 'demo' | 'workspace';
 
@@ -92,17 +93,34 @@ export function AppModeProvider({ children }: { children: ReactNode }) {
     let unsubscribe = () => {};
 
     async function init() {
+      const envFirebaseConfig =
+        import.meta.env.VITE_FIREBASE_API_KEY &&
+        import.meta.env.VITE_FIREBASE_AUTH_DOMAIN &&
+        import.meta.env.VITE_FIREBASE_PROJECT_ID
+          ? {
+              apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+              authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+              projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+              appId: import.meta.env.VITE_FIREBASE_APP_ID ?? ''
+            }
+          : null;
+
       try {
-        const res = await fetch('/api/config');
+        const res = await fetch(`${API_BASE_URL}/api/config`);
         if (!res.ok) throw new Error('Config fetch failed');
         const cfg = (await res.json()) as RuntimeConfigResponse;
         if (!active) return;
-        setRuntimeConfig(cfg);
+        const resolvedFirebaseConfig = cfg.firebaseWebConfig ?? envFirebaseConfig;
+        setRuntimeConfig({
+          ...cfg,
+          firebaseClientConfigured: Boolean(resolvedFirebaseConfig),
+          firebaseWebConfig: resolvedFirebaseConfig
+        });
 
-        if (cfg.firebaseClientConfigured && cfg.firebaseWebConfig) {
+        if (resolvedFirebaseConfig) {
           let fbApp: FirebaseApp;
           if (getApps().length === 0) {
-            fbApp = initializeApp(cfg.firebaseWebConfig);
+            fbApp = initializeApp(resolvedFirebaseConfig);
           } else {
             fbApp = getApps()[0];
           }

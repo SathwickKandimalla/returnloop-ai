@@ -5,7 +5,6 @@ WORKDIR /app
 COPY package.json package-lock.json* ./
 RUN npm ci
 
-COPY tsconfig.json* ./
 COPY server ./server
 COPY client ./client
 

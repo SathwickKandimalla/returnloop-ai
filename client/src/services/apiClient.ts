@@ -10,6 +10,12 @@ import type {
   WorkflowEventRecord
 } from '../types/api';
 
+export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
+
+function apiUrl(path: string): string {
+  return `${API_BASE_URL}${path}`;
+}
+
 async function apiFetch<T>(
   url: string,
   options: RequestInit & { token?: string | null } = {}
@@ -22,7 +28,7 @@ async function apiFetch<T>(
     headers.set('Content-Type', 'application/json');
   }
 
-  const res = await fetch(url, { ...options, headers });
+  const res = await fetch(apiUrl(url), { ...options, headers });
   if (!res.ok) {
     let message = `Request failed (${res.status})`;
     try {
@@ -71,7 +77,7 @@ export const apiClient = {
     if (token && mode === 'workspace') {
       headers.Authorization = `Bearer ${token}`;
     }
-    const res = await fetch(`${basePrefix(mode)}/items/${itemId}/image`, { headers });
+    const res = await fetch(apiUrl(`${basePrefix(mode)}/items/${itemId}/image`), { headers });
     if (!res.ok) return null;
     const blob = await res.blob();
     return URL.createObjectURL(blob);
